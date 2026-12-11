@@ -1,5 +1,8 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { supabase } from './lib/supabase'
+import Login from './components/Login'
 
 type Learner = 'adult' | 'child'
 type Language = 'en' | 'ja'
@@ -32,8 +35,49 @@ const learningTasks = [
 ]
 
 export default function App() {
+  const [session, setSession] = useState<Session | null>(null)
+  const [authLoading, setAuthLoading] = useState(true)
+
   const [learner, setLearner] = useState<Learner>('adult')
   const [language, setLanguage] = useState<Language>('en')
+
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session)
+      setAuthLoading(false)
+    })
+
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session)
+      setAuthLoading(false)
+    })
+
+    return () => {
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  if (authLoading) {
+    return (
+      <main
+        style={{
+          minHeight: '100vh',
+          display: 'grid',
+          placeItems: 'center',
+          background: '#f8f5ef',
+          color: '#657b65',
+        }}
+      >
+        Loading...
+      </main>
+    )
+  }
+
+  if (!session) {
+    return <Login />
+  }
 
   const isChild = learner === 'child'
   const availableLanguages: Language[] = isChild ? ['en'] : ['en', 'ja']
@@ -43,6 +87,10 @@ export default function App() {
     setLanguage('en')
   }
 
+  const handleSignOut = async () => {
+    await supabase.auth.signOut()
+  }
+
   return (
     <main className={`app ${isChild ? 'child-theme' : 'adult-theme'}`}>
       <header className="topbar">
@@ -50,7 +98,20 @@ export default function App() {
           <span className="brand-icon">✦</span>
           <span>Family Language Lab</span>
         </div>
-        <span className="demo-label">PREVIEW</span>
+
+        <button
+          onClick={handleSignOut}
+          style={{
+            border: '1px solid #e5e1d8',
+            borderRadius: '20px',
+            padding: '8px 14px',
+            background: '#ffffff',
+            color: '#657b65',
+            cursor: 'pointer',
+          }}
+        >
+          Sign out
+        </button>
       </header>
 
       <section className="welcome">
@@ -120,7 +181,9 @@ export default function App() {
           <p className="eyebrow">TODAY'S GOAL</p>
           <h2>{isChild ? '10 minutes' : '15 minutes'}</h2>
           <p className="subtitle">
-            {isChild ? 'Small steps, great progress!' : 'Make time for yourself today.'}
+            {isChild
+              ? 'Small steps, great progress!'
+              : 'Make time for yourself today.'}
           </p>
         </div>
         <div className="goal-icon">{isChild ? '🌟' : '🌱'}</div>
@@ -156,6 +219,7 @@ export default function App() {
             </span>
             <span>→</span>
           </button>
+
           <button className="more-link">
             <span>📈</span>
             <span>
