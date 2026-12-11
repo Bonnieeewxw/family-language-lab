@@ -1,0 +1,342 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap');
+
+:root {
+  font-family: 'DM Sans', 'Noto Sans SC', sans-serif;
+  color: #30352f;
+  background: #f7f7f2;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  font-optical-sizing: auto;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.app {
+  width: min(100% - 36px, 900px);
+  margin: 0 auto;
+  padding: 28px 0 48px;
+}
+
+.topbar,
+.brand,
+.section-heading,
+.learner-button,
+.more-link,
+.goal-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbar {
+  margin-bottom: 64px;
+}
+
+.brand {
+  justify-content: flex-start;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.brand-icon {
+  color: #6d8b69;
+  font-size: 25px;
+}
+
+.demo-label {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: #899086;
+  border: 1px solid #dfe2d9;
+  border-radius: 20px;
+  padding: 6px 10px;
+}
+
+.welcome {
+  margin-bottom: 35px;
+}
+
+.eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.7px;
+  color: #82917c;
+  margin: 0 0 12px;
+}
+
+h1 {
+  font-size: clamp(30px, 5vw, 43px);
+  line-height: 1.2;
+  letter-spacing: -1.5px;
+  margin: 0 0 12px;
+}
+
+h2 {
+  font-size: 19px;
+  letter-spacing: -0.4px;
+  margin: 0;
+}
+
+.subtitle {
+  color: #81877e;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 0;
+}
+
+.selector-card,
+.goal-card,
+.task-card,
+.more-links {
+  background: #fff;
+  border: 1px solid #eceee7;
+  border-radius: 18px;
+}
+
+.selector-card {
+  padding: 26px;
+  margin-bottom: 18px;
+}
+
+.section-heading {
+  margin-bottom: 20px;
+}
+
+.learner-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.learner-button {
+  position: relative;
+  justify-content: flex-start;
+  gap: 12px;
+  text-align: left;
+  border: 1px solid #e9ebe4;
+  background: #fff;
+  border-radius: 13px;
+  padding: 16px;
+  color: #30352f;
+}
+
+.learner-button.selected {
+  border: 1.5px solid #8aa184;
+  background: #f5f8f1;
+}
+
+.learner-emoji {
+  font-size: 27px;
+}
+
+.learner-button strong,
+.learner-button small {
+  display: block;
+}
+
+.learner-button strong {
+  font-size: 14px;
+}
+
+.learner-button small,
+.task-card small,
+.more-link small {
+  color: #90968d;
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+.check {
+  margin-left: auto;
+  color: #65815e;
+  font-weight: 700;
+}
+
+.language-heading {
+  margin: 26px 0 12px;
+  font-size: 12px;
+  color: #73796f;
+}
+
+.language-options {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.language-button {
+  padding: 10px 16px;
+  border-radius: 22px;
+  border: 1px solid #e8eae3;
+  background: #fff;
+  color: #50564c;
+  font-size: 13px;
+}
+
+.language-button.selected {
+  border-color: #82977a;
+  background: #eef3e9;
+  color: #486343;
+}
+
+.language-button span {
+  margin-left: 8px;
+}
+
+.goal-card {
+  padding: 23px 26px;
+  background: #edf2e9;
+  border: none;
+  margin-bottom: 42px;
+}
+
+.goal-card h2 {
+  font-size: 28px;
+  margin-bottom: 7px;
+}
+
+.goal-icon {
+  font-size: 38px;
+}
+
+.practice-section {
+  margin-bottom: 42px;
+}
+
+.task-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 13px;
+}
+
+.task-card {
+  min-height: 150px;
+  padding: 19px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  color: #343a32;
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+.task-card:hover,
+.more-link:hover {
+  transform: translateY(-2px);
+  border-color: #a5b59c;
+}
+
+.task-icon {
+  font-size: 27px;
+  margin-bottom: 17px;
+}
+
+.task-card strong {
+  font-size: 14px;
+}
+
+.more-links {
+  padding: 0 20px;
+}
+
+.more-link {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 15px;
+  padding: 20px 0;
+  border: none;
+  border-bottom: 1px solid #f0f1ec;
+  background: transparent;
+  text-align: left;
+  color: #343a32;
+}
+
+.more-link:last-child {
+  border-bottom: none;
+}
+
+.more-link > span:first-child {
+  font-size: 24px;
+}
+
+.more-link > span:nth-child(2) {
+  flex: 1;
+}
+
+.more-link strong,
+.more-link small {
+  display: block;
+}
+
+.more-link strong {
+  font-size: 13px;
+}
+
+footer {
+  text-align: center;
+  color: #a0a59c;
+  font-size: 11px;
+  margin-top: 45px;
+}
+
+.child-theme .goal-card {
+  background: #fff2d9;
+}
+
+.child-theme .learner-button.selected {
+  background: #fff8e9;
+  border-color: #e4b96e;
+}
+
+.child-theme .language-button.selected {
+  background: #fff4df;
+  border-color: #e4b96e;
+  color: #986d2d;
+}
+
+@media (max-width: 600px) {
+  .app {
+    width: min(100% - 28px, 900px);
+    padding-top: 20px;
+  }
+
+  .topbar {
+    margin-bottom: 43px;
+  }
+
+  .selector-card {
+    padding: 19px;
+  }
+
+  .learner-options {
+    grid-template-columns: 1fr;
+  }
+
+  .task-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .task-card {
+    min-height: 130px;
+  }
+
+  .goal-card {
+    padding: 20px;
+  }
+}
