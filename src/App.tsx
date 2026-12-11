@@ -4,48 +4,46 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import Login from './components/Login'
 
-type Learner = 'adult' | 'child'
-type Language = 'en' | 'ja'
+type LearnerType = 'adult' | 'child'
+type LanguageCode = 'en' | 'ja'
+
+type Profile = {
+  id: string
+  display_name: string
+  learner_type: LearnerType
+}
+
+type LearningLanguage = {
+  profile_id: string
+  language_code: LanguageCode
+  daily_goal_minutes: number | null
+}
 
 const learningTasks = [
-  {
-    icon: '🎧',
-    title: 'Listening',
-    description: 'Listen and understand',
-    detail: '听力训练',
-  },
-  {
-    icon: '🗣️',
-    title: 'Speaking',
-    description: 'Practice real conversations',
-    detail: '口语练习',
-  },
-  {
-    icon: '📖',
-    title: 'Reading',
-    description: 'Read and explore',
-    detail: '阅读理解',
-  },
-  {
-    icon: '✍️',
-    title: 'Writing',
-    description: 'Write with confidence',
-    detail: '写作表达',
-  },
+  { icon: '🎧', title: 'Listening', detail: '听力训练' },
+  { icon: '🗣️', title: 'Speaking', detail: '口语练习' },
+  { icon: '📖', title: 'Reading', detail: '阅读理解' },
+  { icon: '✍️', title: 'Writing', detail: '写作表达' },
 ]
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
 
-  const [learner, setLearner] = useState<Learner>('adult')
-  const [language, setLanguage] = useState<Language>('en')
+  const [profiles, setProfiles] = useState<Profile[]>([])
+  const [languages, setLanguages] = useState<LearningLanguage[]>([])
+  const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null)
+  const [language, setLanguage] = useState<LanguageCode>('en')
 
+  const [dataLoading, setDataLoading] = useState(false)
+  const [dataError, setDataError] = useState('')
+
+  // Listen to login and logout events
   useEffect(() => {
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session)
+    } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      setSession(newSession)
       setAuthLoading(false)
     })
 
@@ -54,41 +52,148 @@ export default function App() {
       setAuthLoading(false)
     })
 
-    return () => {
-      subscription.unsubscribe()
-    }
+    return () => subscription.unsubscribe()
   }, [])
 
-  if (authLoading) {
-    return (
-      <main
-        style={{
-          minHeight: '100vh',
-          display: 'grid',
-          placeItems: 'center',
-          background: '#f8f5ef',
-          color: '#657b65',
-        }}
-      >
-        Loading...
-      </main>
+  // Load profiles and language settings from Supabase
+  useEffect(() => {
+    let active = true
+
+    async function loadLearningData() {
+      if (!session) {
+        setProfiles([])
+        setLanguages([])
+        setSelectedProfileId(null)
+        setDataError('')
+        setDataLoading(false)
+        return
+      }
+
+      setDataLoading(true)
+      setDataError('')
+
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('id, display_name, learner_type')
+
+      if (!active) return
+
+      if (profileError) {
+        setDataError(`无法读取学习档案：${profileError.message}`)
+        setDataLoading(false)
+        return
+      }
+
+      const profileRows = (profileData ?? []) as Profile[]
+      setProfiles(profileRows)
+
+      if (profileRows.length === 0) {
+        setLanguages([])
+        setSelectedProfileId(null)
+        setDataError('当前账号下没有找到学习档案。')
+        setDataLoading(false)
+        return
+      }
+
+      const profileIds = profileRows.map((profile) => profile.id)
+
+      const { data: languageData, error: languageError } = await supabase
+        .from('learning_languages')
+        .select('profile_id, language_code, daily_goal_minutes')
+        .in('profile_id', profileIds)
+
+      if (!active) return
+
+      if (languageError) {
+        setDataError(`无法读取语言设置：${languageError.message}`)
+        setDataLoading(false)
+        return
+      }
+
+      setLanguages((languageData ?? []) as LearningLanguage[])
+
+      setSelectedProfileId((currentId) => {
+        if (currentId && profileRows.some((p) => p.id === currentId)) {
+          return currentId
+        }
+
+        const adultProfile = profileRows.find(
+          (profile) => profile.learner_type === 'adult',
+        )
+
+        return adultProfile?.id ?? profileRows[0].id
+      })
+
+      setDataLoading(false)
+    }
+
+    loadLearningData()
+
+    return () => {
+      active = false
+    }
+  }, [session])
+
+  const activeProfile = profiles.find(
+    (profile) => profile.id === selectedProfileId,
+  )
+
+  const availableLanguages = languages.filter(
+    (item) => item.profile_id === selectedProfileId,
+  )
+
+  // Keep the selected language valid when switching profiles
+  useEffect(() => {
+    const exists = availableLanguages.some(
+      (item) => item.language_code === language,
     )
+
+    if (!exists && availableLanguages.length > 0) {
+      setLanguage(availableLanguages[0].language_code)
+    }
+  }, [selectedProfileId, languages])
+
+  if (authLoading) {
+    return <main className="loading-screen">Loading...</main>
   }
 
   if (!session) {
     return <Login />
   }
 
-  const isChild = learner === 'child'
-  const availableLanguages: Language[] = isChild ? ['en'] : ['en', 'ja']
-
-  const changeLearner = (next: Learner) => {
-    setLearner(next)
-    setLanguage('en')
+  if (dataLoading) {
+    return <main className="loading-screen">Loading your learning space...</main>
   }
 
+  if (dataError) {
+    return (
+      <main className="loading-screen">
+        <h2>Something went wrong</h2>
+        <p>{dataError}</p>
+        <button onClick={() => window.location.reload()}>
+          Try again
+        </button>
+      </main>
+    )
+  }
+
+  if (!activeProfile) {
+    return <main className="loading-screen">No learning profile found.</main>
+  }
+
+  const isChild = activeProfile.learner_type === 'child'
+
+  const currentLanguage = availableLanguages.find(
+    (item) => item.language_code === language,
+  )
+
+  const dailyGoal = currentLanguage?.daily_goal_minutes
+
   const handleSignOut = async () => {
-    await supabase.auth.signOut()
+    const { error } = await supabase.auth.signOut()
+    if (error) {
+      setDataError(`退出登录失败：${error.message}`)
+    }
   }
 
   return (
@@ -99,24 +204,18 @@ export default function App() {
           <span>Family Language Lab</span>
         </div>
 
-        <button
-          onClick={handleSignOut}
-          style={{
-            border: '1px solid #e5e1d8',
-            borderRadius: '20px',
-            padding: '8px 14px',
-            background: '#ffffff',
-            color: '#657b65',
-            cursor: 'pointer',
-          }}
-        >
+        <button onClick={handleSignOut}>
           Sign out
         </button>
       </header>
 
       <section className="welcome">
         <p className="eyebrow">YOUR PERSONAL LEARNING SPACE</p>
-        <h1>{isChild ? 'Ready to explore? 🌈' : 'Welcome back.'}</h1>
+        <h1>
+          {isChild
+            ? `Ready to explore, ${activeProfile.display_name}? 🌈`
+            : `Welcome back, ${activeProfile.display_name}.`}
+        </h1>
         <p className="subtitle">
           {isChild
             ? 'Every little step is a big achievement.'
@@ -133,29 +232,30 @@ export default function App() {
         </div>
 
         <div className="learner-options">
-          <button
-            className={`learner-button ${learner === 'adult' ? 'selected' : ''}`}
-            onClick={() => changeLearner('adult')}
-          >
-            <span className="learner-emoji">👩</span>
-            <span>
-              <strong>Adult</strong>
-              <small>My learning space</small>
-            </span>
-            {learner === 'adult' && <span className="check">✓</span>}
-          </button>
-
-          <button
-            className={`learner-button ${learner === 'child' ? 'selected' : ''}`}
-            onClick={() => changeLearner('child')}
-          >
-            <span className="learner-emoji">🧒</span>
-            <span>
-              <strong>Child</strong>
-              <small>My learning adventure</small>
-            </span>
-            {learner === 'child' && <span className="check">✓</span>}
-          </button>
+          {profiles.map((profile) => (
+            <button
+              key={profile.id}
+              className={`learner-button ${
+                selectedProfileId === profile.id ? 'selected' : ''
+              }`}
+              onClick={() => setSelectedProfileId(profile.id)}
+            >
+              <span className="learner-emoji">
+                {profile.learner_type === 'child' ? '🧒' : '👩'}
+              </span>
+              <span>
+                <strong>{profile.display_name}</strong>
+                <small>
+                  {profile.learner_type === 'child'
+                    ? 'My learning adventure'
+                    : 'My learning space'}
+                </small>
+              </span>
+              {selectedProfileId === profile.id && (
+                <span className="check">✓</span>
+              )}
+            </button>
+          ))}
         </div>
 
         <div className="language-heading">
@@ -165,12 +265,14 @@ export default function App() {
         <div className="language-options">
           {availableLanguages.map((item) => (
             <button
-              key={item}
-              className={`language-button ${language === item ? 'selected' : ''}`}
-              onClick={() => setLanguage(item)}
+              key={item.language_code}
+              className={`language-button ${
+                language === item.language_code ? 'selected' : ''
+              }`}
+              onClick={() => setLanguage(item.language_code)}
             >
-              {item === 'en' ? '🇬🇧 English' : '🇯🇵 日本語'}
-              {language === item && <span>✓</span>}
+              {item.language_code === 'en' ? '🇬🇧 English' : '🇯🇵 日本語'}
+              {language === item.language_code && <span>✓</span>}
             </button>
           ))}
         </div>
@@ -179,7 +281,11 @@ export default function App() {
       <section className="goal-card">
         <div>
           <p className="eyebrow">TODAY'S GOAL</p>
-          <h2>{isChild ? '10 minutes' : '15 minutes'}</h2>
+          <h2>
+            {dailyGoal === null || dailyGoal === undefined
+              ? 'Not set'
+              : `${dailyGoal} minutes`}
+          </h2>
           <p className="subtitle">
             {isChild
               ? 'Small steps, great progress!'
